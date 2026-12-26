@@ -45,6 +45,8 @@ jobs:
         with:
           tests: false
           install: |
+            FFI::Platypus
+            namespace::clean
             Module::Build::Tiny
             Path::Tiny
             PkgConfig
