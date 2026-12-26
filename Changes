@@ -5,8 +5,15 @@ Revision history for Raylib-FFI
             functions by name, or use the ":all" tag to get all of them
           - Imported functions are now package scoped instead of lexical
           - Correct 55 bindings that passed the wrong number of arguments to raylib
-          - INCOMPATIBLE: LoadCodepoints, LoadFontData and LoadImagePalette now
-            return a pointer, which their Unload functions free
+          - Correct the argument or return types of 86 more bindings. Image
+            functions such as ImageResize now change the image they are given
+          - Correct the layout of 25 structs. Nested structs such as the
+            position of a camera are now objects instead of pointers
+          - INCOMPATIBLE: LoadCodepoints, LoadFontData, LoadImageColors,
+            LoadImagePalette, LoadMaterials, LoadModelAnimations and
+            LoadWaveSamples now return a pointer
+          - INCOMPATIBLE: CheckCollisionPointPoly, UpdateAudioStream,
+            UpdateTexture and UpdateTextureRec now take a pointer to their data
           - Fix the key_down, key_up, key_released and key_pressed aliases in
             Raylib::Keyboard
 

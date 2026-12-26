@@ -112,4 +112,55 @@ subtest 'codepoints' => sub {
     is $bytes, 1, 'byte count is filled in';
 };
 
+subtest 'images change in place' => sub {
+    my $image = GenImageColor( 4, 2, color( 1, 2, 3 ) );
+    ImageDrawPixel( $image, 0, 0, color( 100, 0, 0 ) );
+    ImageFlipHorizontal($image);
+    is_deeply rgb( GetImageColor( $image, 3, 0 ) ), [ 100, 0, 0 ],
+      'drawn on, then flipped';
+    ImageResize( $image, 8, 6 );
+    is_deeply size($image), [ 8, 6 ], 'resized';
+
+    my $colors = LoadImageColors($image);
+    is_deeply rgb( GetPixelColor( $colors, 7 ) ), [ 1, 2, 3 ], 'colors';
+    UnloadImageColors($colors);
+    UnloadImage($image);
+};
+
+subtest 'colors' => sub {
+    my $hsv = ColorToHSV( color( 0, 255, 0, 255 ) );
+    is_deeply [ map { sprintf '%.0f', $_ } $hsv->x, $hsv->y, $hsv->z ],
+      [ 120, 1, 1 ], 'green in HSV';
+    my $round = ColorFromNormalized( ColorNormalize( color( 255, 0, 51, 255 ) ) );
+    is_deeply rgb($round), [ 255, 0, 51 ], 'normalized and back';
+};
+
+subtest 'points and polygons' => sub {
+    ok CheckCollisionPointLine( v2( 5, 1 ), v2( 0, 0 ), v2( 10, 0 ), 2 ),
+      'point near a line';
+    my $points = join '', map { $_->$* } v2( 0, 0 ), v2( 4, 0 ), v2( 4, 4 ),
+      v2( 0, 4 );
+    my ($square) = scalar_to_buffer($points);
+    ok CheckCollisionPointPoly( v2( 2, 2 ), $square, 4 ),  'inside';
+    ok !CheckCollisionPointPoly( v2( 5, 2 ), $square, 4 ), 'outside';
+};
+
+subtest 'waves' => sub {
+    my $samples = pack 's*', map { $_ * 1000 } 0 .. 9;
+    my $wav = pack 'a4Va4a4VvvVVvva4V', 'RIFF', 36 + length $samples, 'WAVE',
+      'fmt ', 16, 1, 1, 8000, 16000, 2, 16, 'data', length $samples;
+    $wav .= $samples;
+    my $wave = LoadWaveFromMemory( '.wav', $wav, length $wav );
+    is $wave->frameCount, 10, 'loaded';
+    WaveCrop( $wave, 2, 6 );
+    is $wave->frameCount, 4, 'cropped in place';
+    my $floats = LoadWaveSamples($wave);
+    is sprintf( '%.3f',
+        FFI::Platypus->new( api => 2 )->cast( 'opaque', 'float[4]', $floats )->[0]
+      ),
+      '0.061', 'first sample';
+    UnloadWaveSamples($floats);
+    UnloadWave($wave);
+};
+
 done_testing;

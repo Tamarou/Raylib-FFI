@@ -26,4 +26,5 @@ t/bindings.t
 t/keyboard.t
 t/modules.t
 t/signatures.t
+t/structs.t
 t/version.t
