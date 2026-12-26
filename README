@@ -44,14 +44,12 @@ TYPES
     Arguments and return values documented as pointers (opaque) are memory
     addresses. FFI::Platypus::Buffer converts between them and Perl scalars.
 
-    Functions that take a list of points, such as DrawLineStrip(), want the address
-    of the packed points:
+    Functions that take a list of points want an array of objects, and work
+    out the count themselves. Functions such as LoadImageColors() return a
+    list, and free raylib's copy for you:
 
-        my $points = pack 'f*', 10, 10, 50, 80, 90, 10;    # x, y, x, y ...
-        my ($address) = scalar_to_buffer($points);
-        DrawLineStrip( $address, 3, $color );
-
-    Keep $points in scope until the call returns.
+        DrawLineStrip( [ $start, $corner, $end ], $color );
+        my @colors = LoadImageColors($image);
 
  Raylib::FFI::Vector2D
 
@@ -839,7 +837,7 @@ FUNCTIONS
 
     Draw a line (using triangles/quads)
 
- DrawLineStrip( $points, $pointCount, $color )
+ DrawLineStrip( \@points, $color )
 
     Draw lines sequence (using gl lines)
 
@@ -948,11 +946,11 @@ FUNCTIONS
 
     Draw triangle outline (vertex in counter-clockwise order!)
 
- DrawTriangleFan( $points, $pointCount, $color )
+ DrawTriangleFan( \@points, $color )
 
     Draw a triangle fan defined by points (first vertex is the center)
 
- DrawTriangleStrip( $points, $pointCount, $color )
+ DrawTriangleStrip( \@points, $color )
 
     Draw a triangle strip defined by points
 
@@ -968,24 +966,24 @@ FUNCTIONS
 
     Draw a polygon outline of n sides with extended parameters
 
- DrawSplineLinear( $points, $pointCount, $thick, $color )
+ DrawSplineLinear( \@points, $thick, $color )
 
     Draw spline: Linear, minimum 2 points
 
- DrawSplineBasis( $points, $pointCount, $thick, $color )
+ DrawSplineBasis( \@points, $thick, $color )
 
     Draw spline: B-Spline, minimum 4 points
 
- DrawSplineCatmullRom( $points, $pointCount, $thick, $color )
+ DrawSplineCatmullRom( \@points, $thick, $color )
 
     Draw spline: Catmull-Rom, minimum 4 points
 
- DrawSplineBezierQuadratic( $points, $pointCount, $thick, $color )
+ DrawSplineBezierQuadratic( \@points, $thick, $color )
 
     Draw spline: Quadratic Bezier, minimum 3 points (1 control point): [p1,
     c2, p3, c4...]
 
- DrawSplineBezierCubic( $points, $pointCount, $thick, $color )
+ DrawSplineBezierCubic( \@points, $thick, $color )
 
     Draw spline: Cubic Bezier, minimum 4 points (2 control points): [p1,
     c2, c3, p4, c5, c6...]
@@ -1059,7 +1057,7 @@ FUNCTIONS
 
     Check if point is inside a triangle
 
- CheckCollisionPointPoly( $point, $poly, $polyCount ) : bool
+ CheckCollisionPointPoly( $point, \@points ) : bool
 
     Check if point is within a polygon described by array of vertices
 
@@ -1280,24 +1278,13 @@ FUNCTIONS
 
     Modify image color: replace color
 
- LoadImageColors( $image ) : opaque
+ LoadImageColors( $image ) : list of Raylib::FFI::Color
 
-    Load color data from image as a Color array (RGBA - 32bit)
+    Load the color of every pixel, row by row
 
- LoadImagePalette( $image, $maxPaletteSize, \$colorCount ) : opaque
+ LoadImagePalette( $image, $maxPaletteSize ) : list of Raylib::FFI::Color
 
-    Load colors palette from image as a Color array (RGBA - 32bit)
-
-    Returns a pointer. Read colors from it with GetPixelColor() and free it
-    with UnloadImagePalette().
-
- UnloadImageColors( $colors )
-
-    Unload color data loaded with LoadImageColors()
-
- UnloadImagePalette( $colors )
-
-    Unload colors palette loaded with LoadImagePalette()
+    Load the different colors used in an image
 
  GetImageAlphaBorder( $image, $threshold ) : Raylib::FFI::Rectangle
 
@@ -1408,11 +1395,11 @@ FUNCTIONS
 
  UpdateTexture( $texture, $pixels )
 
-    Update GPU texture with new data
+    Update GPU texture with new data. $pixels is a pointer.
 
  UpdateTextureRec( $texture, $rec, $pixels )
 
-    Update GPU texture rectangle with new data
+    Update GPU texture rectangle with new data. $pixels is a pointer.
 
  GenTextureMipmaps( $texture )
 
@@ -1606,17 +1593,9 @@ FUNCTIONS
     Get glyph rectangle in font atlas for a codepoint (unicode character),
     fallback to '?' if not found
 
- LoadCodepoints( $text, \$count ) : opaque
+ LoadCodepoints( $text ) : list of int
 
-    Load all codepoints from a UTF-8 text string, codepoints count returned
-    by parameter
-
-    Returns a pointer. Read it with "cast" in FFI::Platypus and free it with
-    UnloadCodepoints().
-
- UnloadCodepoints( $codepoints )
-
-    Unload codepoints data from memory
+    Load all codepoints from a UTF-8 text string
 
  GetCodepointCount( $text ) : int
 
@@ -1662,7 +1641,7 @@ FUNCTIONS
 
     Draw a triangle in 3D space
 
- DrawTriangleStrip3D( $points, $pointCount, $color )
+ DrawTriangleStrip3D( \@points, $color )
 
     Draw a triangle strip defined by points
 
@@ -1849,7 +1828,7 @@ FUNCTIONS
 
     Generate cubes-based map mesh from image data
 
- LoadMaterials( $fileName, \$materialCount ) : opaque
+ LoadMaterials( $fileName ) : list of Raylib::FFI::Material
 
     Load materials from model file
 
@@ -1875,7 +1854,7 @@ FUNCTIONS
 
     Set material for a mesh
 
- LoadModelAnimations( $fileName, \$animCount ) : opaque
+ LoadModelAnimations( $fileName ) : list of Raylib::FFI::ModelAnimation
 
     Load model animations from file
 
@@ -1887,9 +1866,9 @@ FUNCTIONS
 
     Unload animation data
 
- UnloadModelAnimations( $model, $animCount )
+ UnloadModelAnimations( \@animations )
 
-    Unload animation array data
+    Unload every animation in an array
 
  IsModelAnimationValid( $model, $anim ) : bool
 
@@ -2034,13 +2013,9 @@ FUNCTIONS
 
     Convert wave data to desired format
 
- LoadWaveSamples( $wave ) : opaque
+ LoadWaveSamples( $wave ) : list of float
 
-    Load samples data from wave as a 32bit float array
-
- UnloadWaveSamples( $samples )
-
-    Unload samples data loaded with LoadWaveSamples()
+    Load samples data from wave, with the channels interleaved
 
  LoadMusicStream( $fileName ) : Raylib::FFI::Music
 
@@ -2122,7 +2097,7 @@ FUNCTIONS
 
  UpdateAudioStream( $audioStream, $data, $frameCount )
 
-    Update audio stream buffers with data
+    Update audio stream buffers with data. $data is a pointer.
 
  IsAudioStreamProcessed( $audioStream ) : bool
 

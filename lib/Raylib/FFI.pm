@@ -10,6 +10,7 @@ use Exporter           qw(import);
 use FFI::CheckLib      qw( find_lib_or_die );
 use FFI::Platypus 2.08 ();
 use FFI::C::StructDef  ();
+use FFI::Platypus::Buffer qw( buffer_to_scalar scalar_to_pointer );
 use FFI::Platypus::Record ();
 use Scalar::Util       qw( blessed );
 
@@ -809,8 +810,6 @@ my %functions = (
     ImageColorReplace => [ [qw(Image* Color Color)] => 'void' ],
     LoadImageColors => [ [qw(Image)] => 'opaque' ],
     LoadImagePalette => [ [qw(Image int int*)] => 'opaque' ],
-    UnloadImageColors => [ [qw(opaque)] => 'void' ],
-    UnloadImagePalette => [ [qw(opaque)] => 'void' ],
     GetImageAlphaBorder => [ [qw(Image float)] => 'Rectangle' ],
     GetImageColor        => [ [ 'Image', 'int', 'int' ]     => 'Color' ],
 
@@ -918,7 +917,6 @@ my %functions = (
 
     # Text codepoints management functions (utf8 strings)
     LoadCodepoints => [ [qw(string int*)] => 'opaque' ],
-    UnloadCodepoints => [ [qw(opaque)] => 'void' ],
     GetCodepointCount    => [ ['string']                 => 'int' ],
     GetCodepoint => [ [qw(string int*)] => 'int' ],
     GetCodepointNext => [ [qw(string int*)] => 'int' ],
@@ -1065,7 +1063,6 @@ my %functions = (
     WaveCrop => [ [qw(Wave* int int)] => 'void' ],
     WaveFormat => [ [qw(Wave* int int int)] => 'void' ],
     LoadWaveSamples => [ [qw(Wave)] => 'opaque' ],
-    UnloadWaveSamples => [ [qw(opaque)] => 'void' ],
 
     # Music management functions
     LoadMusicStream           => [ ['string']                 => 'Music' ],
@@ -1102,9 +1099,92 @@ my %functions = (
     SetAudioStreamBufferSizeDefault => [ ['int'] => 'void' ],
 );
 
+# Pack objects end to end, as a C array of structs
+sub pack_points ( $class, $points ) {
+    croak "points must be an array of $class objects"
+      if ref $points ne 'ARRAY'
+      || grep { !( blessed $_ && $_->isa($class) ) } @$points;
+    return join '', map { $_->$* } @$points;
+}
+
+# Copy a C array that raylib allocated, then free it
+my $mem_free = $ffi->function( MemFree => ['opaque'] => 'void' );
+
+sub take_bytes ( $address, $length ) {
+    return '' unless defined $address;
+    my $bytes = buffer_to_scalar( $address, $length );
+    $mem_free->call($address);
+    return $bytes;
+}
+
+sub take_structs ( $class, $address, $count ) {
+    my $size  = $class->_ffi_record_size;
+    my $bytes = take_bytes( $address, $count * $size );
+    return map { bless \$_, $class } unpack "(a$size)*", $bytes;
+}
+
+# Functions that take or return a C array use Perl lists instead
+my %wrapper = (
+    CheckCollisionPointPoly => sub ( $xsub, $point, $points ) {
+        my $packed = pack_points( 'Raylib::FFI::Vector2D', $points );
+        return $xsub->( $point, scalar_to_pointer($packed), scalar @$points );
+    },
+    LoadCodepoints => sub ( $xsub, $text ) {
+        my $address = $xsub->( $text, \my $count );
+        my @codepoints =
+          unpack 'i*', take_bytes( $address, $count * $ffi->sizeof('int') );
+        return @codepoints;
+    },
+    LoadImageColors => sub ( $xsub, $image ) {
+        return take_structs( 'Raylib::FFI::Color', $xsub->($image),
+            $image->width * $image->height );
+    },
+    LoadImagePalette => sub ( $xsub, $image, $max ) {
+        my $address = $xsub->( $image, $max, \my $count );
+        return take_structs( 'Raylib::FFI::Color', $address, $count );
+    },
+    LoadMaterials => sub ( $xsub, $file ) {
+        my $address = $xsub->( $file, \my $count );
+        return take_structs( 'Raylib::FFI::Material', $address, $count );
+    },
+    LoadModelAnimations => sub ( $xsub, $file ) {
+        my $address = $xsub->( $file, \my $count );
+        return take_structs( 'Raylib::FFI::ModelAnimation', $address, $count );
+    },
+    LoadWaveSamples => sub ( $xsub, $wave ) {
+        my $count = $wave->frameCount * $wave->channels;
+        my @samples =
+          unpack 'f*', take_bytes( $xsub->($wave), $count * $ffi->sizeof('float') );
+        return @samples;
+    },
+
+    # raylib would also free the array, which take_structs has already done
+    UnloadModelAnimations => sub ( $xsub, $animations ) {
+        UnloadModelAnimation($_) for @$animations;
+        return;
+    },
+);
+
+for my $name (
+    qw( DrawLineStrip DrawTriangleFan DrawTriangleStrip DrawTriangleStrip3D
+    DrawSplineLinear DrawSplineBasis DrawSplineCatmullRom
+    DrawSplineBezierQuadratic DrawSplineBezierCubic )
+  )
+{
+    my $class = 'Raylib::FFI::' . ( $name =~ /3D$/ ? 'Vector3D' : 'Vector2D' );
+    my $takes = $functions{$name}[0]->@* - 1;    # raylib also takes a count
+    $wrapper{$name} = sub ( $xsub, @args ) {
+        croak "$name takes $takes arguments, not " . @args if @args != $takes;
+        my ( $points, @rest ) = @args;
+        my $packed = pack_points( $class, $points );
+        $xsub->( scalar_to_pointer($packed), scalar @$points, @rest );
+        return;
+    };
+}
+
 for my $func ( keys %functions ) {
     try {
-        $ffi->attach( $func => $functions{$func}->@* );
+        $ffi->attach( $func => $functions{$func}->@*, $wrapper{$func} // () );
     }
     catch ($e) {
         warn $e;
@@ -1167,14 +1247,12 @@ again:
 Arguments and return values documented as pointers (C<opaque>) are memory
 addresses. L<FFI::Platypus::Buffer> converts between them and Perl scalars.
 
-Functions that take a list of points, such as DrawLineStrip(), want the address
-of the packed points:
+Functions that take a list of points want an array of objects, and work
+out the count themselves. Functions such as LoadImageColors() return a
+list, and free raylib's copy for you:
 
-    my $points = pack 'f*', 10, 10, 50, 80, 90, 10;    # x, y, x, y ...
-    my ($address) = scalar_to_buffer($points);
-    DrawLineStrip( $address, 3, $color );
-
-Keep C<$points> in scope until the call returns.
+    DrawLineStrip( [ $start, $corner, $end ], $color );
+    my @colors = LoadImageColors($image);
 
 =head2 Raylib::FFI::Vector2D
 
@@ -1948,7 +2026,7 @@ Draw a line (using gl lines)
 
 Draw a line (using triangles/quads)
 
-=head2 DrawLineStrip( $points, $pointCount, $color )
+=head2 DrawLineStrip( \@points, $color )
 
 Draw lines sequence (using gl lines)
 
@@ -2052,11 +2130,11 @@ Draw a color-filled triangle (vertex in counter-clockwise order!)
 
 Draw triangle outline (vertex in counter-clockwise order!)
 
-=head2 DrawTriangleFan( $points, $pointCount, $color )
+=head2 DrawTriangleFan( \@points, $color )
 
 Draw a triangle fan defined by points (first vertex is the center)
 
-=head2 DrawTriangleStrip( $points, $pointCount, $color )
+=head2 DrawTriangleStrip( \@points, $color )
 
 Draw a triangle strip defined by points
 
@@ -2072,23 +2150,23 @@ Draw a polygon outline of n sides
 
 Draw a polygon outline of n sides with extended parameters
 
-=head2 DrawSplineLinear( $points, $pointCount, $thick, $color )
+=head2 DrawSplineLinear( \@points, $thick, $color )
 
 Draw spline: Linear, minimum 2 points
 
-=head2 DrawSplineBasis( $points, $pointCount, $thick, $color )
+=head2 DrawSplineBasis( \@points, $thick, $color )
 
 Draw spline: B-Spline, minimum 4 points
 
-=head2 DrawSplineCatmullRom( $points, $pointCount, $thick, $color )
+=head2 DrawSplineCatmullRom( \@points, $thick, $color )
 
 Draw spline: Catmull-Rom, minimum 4 points
 
-=head2 DrawSplineBezierQuadratic( $points, $pointCount, $thick, $color )
+=head2 DrawSplineBezierQuadratic( \@points, $thick, $color )
 
 Draw spline: Quadratic Bezier, minimum 3 points (1 control point): [p1, c2, p3, c4...]
 
-=head2 DrawSplineBezierCubic( $points, $pointCount, $thick, $color )
+=head2 DrawSplineBezierCubic( \@points, $thick, $color )
 
 Draw spline: Cubic Bezier, minimum 4 points (2 control points): [p1, c2, c3, p4, c5, c6...]
 
@@ -2161,7 +2239,7 @@ Check if point is inside circle
 
 Check if point is inside a triangle
 
-=head2 CheckCollisionPointPoly( $point, $poly, $polyCount ) : bool
+=head2 CheckCollisionPointPoly( $point, \@points ) : bool
 
 Check if point is within a polygon described by array of vertices
 
@@ -2368,24 +2446,13 @@ Modify image color: brightness (-255 to 255)
 
 Modify image color: replace color
 
-=head2 LoadImageColors( $image ) : opaque
+=head2 LoadImageColors( $image ) : list of Raylib::FFI::Color
 
-Load color data from image as a Color array (RGBA - 32bit)
+Load the color of every pixel, row by row
 
-=head2 LoadImagePalette( $image, $maxPaletteSize, \$colorCount ) : opaque
+=head2 LoadImagePalette( $image, $maxPaletteSize ) : list of Raylib::FFI::Color
 
-Load colors palette from image as a Color array (RGBA - 32bit)
-
-Returns a pointer. Read colors from it with GetPixelColor() and free it with
-UnloadImagePalette().
-
-=head2 UnloadImageColors( $colors )
-
-Unload color data loaded with LoadImageColors()
-
-=head2 UnloadImagePalette( $colors )
-
-Unload colors palette loaded with LoadImagePalette()
+Load the different colors used in an image
 
 =head2 GetImageAlphaBorder( $image, $threshold ) : Raylib::FFI::Rectangle
 
@@ -2497,11 +2564,11 @@ Unload render texture from GPU memory (VRAM)
 
 =head2 UpdateTexture( $texture, $pixels )
 
-Update GPU texture with new data
+Update GPU texture with new data. C<$pixels> is a pointer.
 
 =head2 UpdateTextureRec( $texture, $rec, $pixels )
 
-Update GPU texture rectangle with new data
+Update GPU texture rectangle with new data. C<$pixels> is a pointer.
 
 =head2 GenTextureMipmaps( $texture )
 
@@ -2694,16 +2761,9 @@ if not found
 Get glyph rectangle in font atlas for a codepoint (unicode character), fallback
 to '?' if not found
 
-=head2 LoadCodepoints( $text, \$count ) : opaque
+=head2 LoadCodepoints( $text ) : list of int
 
-Load all codepoints from a UTF-8 text string, codepoints count returned by parameter
-
-Returns a pointer. Read it with L<FFI::Platypus/cast> and free it with
-UnloadCodepoints().
-
-=head2 UnloadCodepoints( $codepoints )
-
-Unload codepoints data from memory
+Load all codepoints from a UTF-8 text string
 
 =head2 GetCodepointCount( $text ) : int
 
@@ -2745,7 +2805,7 @@ Draw a circle in 3D world space
 
 Draw a triangle in 3D space
 
-=head2 DrawTriangleStrip3D( $points, $pointCount, $color )
+=head2 DrawTriangleStrip3D( \@points, $color )
 
 Draw a triangle strip defined by points
 
@@ -2929,7 +2989,7 @@ Generate heightmap mesh from image data ($heightmap)
 
 Generate cubes-based map mesh from image data
 
-=head2 LoadMaterials( $fileName, \$materialCount ) : opaque
+=head2 LoadMaterials( $fileName ) : list of Raylib::FFI::Material
 
 Load materials from model file
 
@@ -2953,7 +3013,7 @@ Set texture for a material map type (MAT_MAP_DIFFUSE, MAT_MAP_SPECULAR...)
 
 Set material for a mesh
 
-=head2 LoadModelAnimations( $fileName, \$animCount ) : opaque
+=head2 LoadModelAnimations( $fileName ) : list of Raylib::FFI::ModelAnimation
 
 Load model animations from file
 
@@ -2965,9 +3025,9 @@ Update model animation pose
 
 Unload animation data
 
-=head2 UnloadModelAnimations( $model, $animCount )
+=head2 UnloadModelAnimations( \@animations )
 
-Unload animation array data
+Unload every animation in an array
 
 =head2 IsModelAnimationValid( $model, $anim ) : bool
 
@@ -3109,13 +3169,9 @@ Crop a wave to defined samples range
 
 Convert wave data to desired format
 
-=head2 LoadWaveSamples( $wave ) : opaque
+=head2 LoadWaveSamples( $wave ) : list of float
 
-Load samples data from wave as a 32bit float array
-
-=head2 UnloadWaveSamples( $samples )
-
-Unload samples data loaded with LoadWaveSamples()
+Load samples data from wave, with the channels interleaved
 
 =head2 LoadMusicStream( $fileName ) : Raylib::FFI::Music
 
@@ -3195,7 +3251,7 @@ Unload audio stream
 
 =head2 UpdateAudioStream( $audioStream, $data, $frameCount )
 
-Update audio stream buffers with data
+Update audio stream buffers with data. C<$data> is a pointer.
 
 =head2 IsAudioStreamProcessed( $audioStream ) : bool
 

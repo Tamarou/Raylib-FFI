@@ -9,14 +9,18 @@ Revision history for Raylib-FFI
             functions such as ImageResize now change the image they are given
           - Correct the layout of 25 structs. Nested structs such as the
             position of a camera are now objects instead of pointers
-          - INCOMPATIBLE: LoadCodepoints, LoadFontData, LoadImageColors,
-            LoadImagePalette, LoadMaterials, LoadModelAnimations and
-            LoadWaveSamples now return a pointer
-          - INCOMPATIBLE: CheckCollisionPointPoly, UpdateAudioStream,
-            UpdateTexture and UpdateTextureRec now take a pointer to their data
-          - INCOMPATIBLE: DrawLineStrip, DrawTriangleFan, DrawTriangleStrip,
-            DrawTriangleStrip3D and the DrawSpline functions that take a list
-            of points now take a pointer to them
+          - INCOMPATIBLE: LoadCodepoints, LoadImageColors, LoadImagePalette,
+            LoadMaterials, LoadModelAnimations and LoadWaveSamples now return a
+            list, and no longer take a reference for the count
+          - INCOMPATIBLE: Remove UnloadCodepoints, UnloadImageColors,
+            UnloadImagePalette and UnloadWaveSamples, which have nothing left to
+            unload. UnloadModelAnimations now takes an array of animations
+          - INCOMPATIBLE: CheckCollisionPointPoly, DrawLineStrip, DrawTriangleFan,
+            DrawTriangleStrip, DrawTriangleStrip3D and the DrawSpline functions
+            that take a list of points now want an array of objects and no count
+          - INCOMPATIBLE: LoadFontData now returns a pointer, and
+            UpdateAudioStream, UpdateTexture and UpdateTextureRec take a pointer
+            to their data
           - Fix the key_down, key_up, key_released and key_pressed aliases in
             Raylib::Keyboard
 

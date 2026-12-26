@@ -69,11 +69,9 @@ subtest 'image regions and palettes' => sub {
     );
     is_deeply size($part), [ 3, 2 ], 'region size';
 
-    my $palette = LoadImagePalette( $image, 16, \my $count );
-    is $count, 1, 'palette count is filled in';
-    is_deeply rgb( GetPixelColor( $palette, 7 ) ), [ 1, 2, 3 ],
-      'palette color';
-    UnloadImagePalette($palette);
+    ImageDrawPixel( $image, 4, 4, color( 9, 8, 7 ) );
+    is_deeply [ map { rgb($_) } LoadImagePalette( $image, 16 ) ],
+      [ [ 1, 2, 3 ], [ 9, 8, 7 ] ], 'palette is a list of colors';
 
     ImageDither( $image, 5, 6, 5, 0 );
     is $image->format, 3, 'dither changes the image in place (R5G6B5)';
@@ -102,11 +100,9 @@ subtest 'raw images' => sub {
 };
 
 subtest 'codepoints' => sub {
-    my $points = LoadCodepoints( 'abc', \my $count );
-    is $count, 3, 'count is filled in';
-    is_deeply FFI::Platypus->new( api => 2 )
-      ->cast( 'opaque', 'int[3]', $points ), [ 97, 98, 99 ], 'codepoints';
-    UnloadCodepoints($points);
+    is_deeply [ LoadCodepoints('abc') ], [ 97, 98, 99 ], 'list of codepoints';
+    is_deeply [ LoadCodepoints('') ], [], 'empty text';
+    is scalar( LoadCodepoints('abc') ), 3, 'count in scalar context';
 
     is CodepointToUTF8( 65, \my $bytes ), 'A', 'to UTF-8';
     is $bytes, 1, 'byte count is filled in';
@@ -121,9 +117,10 @@ subtest 'images change in place' => sub {
     ImageResize( $image, 8, 6 );
     is_deeply size($image), [ 8, 6 ], 'resized';
 
-    my $colors = LoadImageColors($image);
-    is_deeply rgb( GetPixelColor( $colors, 7 ) ), [ 1, 2, 3 ], 'colors';
-    UnloadImageColors($colors);
+    my @colors = LoadImageColors($image);
+    is scalar @colors, 48, 'a color for every pixel';
+    is_deeply [ map { rgb($_) } @colors[ 0, 7 ] ],
+      [ map { rgb( GetImageColor( $image, $_, 0 ) ) } 0, 7 ], 'in order';
     UnloadImage($image);
 };
 
@@ -138,11 +135,40 @@ subtest 'colors' => sub {
 subtest 'points and polygons' => sub {
     ok CheckCollisionPointLine( v2( 5, 1 ), v2( 0, 0 ), v2( 10, 0 ), 2 ),
       'point near a line';
-    my $points = join '', map { $_->$* } v2( 0, 0 ), v2( 4, 0 ), v2( 4, 4 ),
-      v2( 0, 4 );
-    my ($square) = scalar_to_buffer($points);
-    ok CheckCollisionPointPoly( v2( 2, 2 ), $square, 4 ),  'inside';
-    ok !CheckCollisionPointPoly( v2( 5, 2 ), $square, 4 ), 'outside';
+    my @square = ( v2( 0, 0 ), v2( 4, 0 ), v2( 4, 4 ), v2( 0, 4 ) );
+    ok CheckCollisionPointPoly( v2( 2, 2 ), \@square ),  'inside';
+    ok !CheckCollisionPointPoly( v2( 5, 2 ), \@square ), 'outside';
+};
+
+subtest 'bad points are refused before they reach raylib' => sub {
+    my $color = color( 1, 2, 3 );
+    my %call  = (
+        CheckCollisionPointPoly => sub ($p) { CheckCollisionPointPoly( v2( 0, 0 ), $p ) },
+        DrawLineStrip       => sub ($p) { DrawLineStrip( $p, $color ) },
+        DrawTriangleFan     => sub ($p) { DrawTriangleFan( $p, $color ) },
+        DrawTriangleStrip   => sub ($p) { DrawTriangleStrip( $p, $color ) },
+        DrawTriangleStrip3D => sub ($p) { DrawTriangleStrip3D( $p, $color ) },
+        DrawSplineLinear    => sub ($p) { DrawSplineLinear( $p, 1, $color ) },
+        DrawSplineBasis     => sub ($p) { DrawSplineBasis( $p, 1, $color ) },
+        DrawSplineCatmullRom => sub ($p) { DrawSplineCatmullRom( $p, 1, $color ) },
+        DrawSplineBezierQuadratic =>
+          sub ($p) { DrawSplineBezierQuadratic( $p, 1, $color ) },
+        DrawSplineBezierCubic =>
+          sub ($p) { DrawSplineBezierCubic( $p, 1, $color ) },
+    );
+    for my $name ( sort keys %call ) {
+        my $class = $name =~ /3D/ ? 'Raylib::FFI::Vector3D' : 'Raylib::FFI::Vector2D';
+        for my $bad ( 12345, [ [ 1, 2 ] ], [$color] ) {
+            ok !eval { $call{$name}->($bad); 1 }, "$name refuses " . ( ref $bad || $bad );
+            like $@, qr/^points must be an array of $class objects at \Q$0\E/, 'and says why';
+        }
+    }
+    ok !eval { DrawLineStrip( [ v2( 0, 0 ) ], 1, $color ); 1 }, 'extra arguments';
+    like $@, qr/^DrawLineStrip takes 2 arguments, not 3 at \Q$0\E/, 'and says why';
+};
+
+subtest 'model animations' => sub {
+    is_deeply [ LoadModelAnimations('missing.iqm') ], [], 'none in a missing file';
 };
 
 subtest 'waves' => sub {
@@ -154,12 +180,9 @@ subtest 'waves' => sub {
     is $wave->frameCount, 10, 'loaded';
     WaveCrop( $wave, 2, 6 );
     is $wave->frameCount, 4, 'cropped in place';
-    my $floats = LoadWaveSamples($wave);
-    is sprintf( '%.3f',
-        FFI::Platypus->new( api => 2 )->cast( 'opaque', 'float[4]', $floats )->[0]
-      ),
-      '0.061', 'first sample';
-    UnloadWaveSamples($floats);
+    is_deeply [ map { sprintf '%.3f', $_ } LoadWaveSamples($wave) ],
+      [qw(0.061 0.092 0.122 0.153)], 'list of samples';
+    is scalar( LoadWaveSamples($wave) ), 4, 'count in scalar context';
     UnloadWave($wave);
 };
 
