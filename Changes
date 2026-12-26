@@ -7,6 +7,8 @@ Revision history for Raylib-FFI
           - Correct 55 bindings that passed the wrong number of arguments to raylib
           - INCOMPATIBLE: LoadCodepoints, LoadFontData and LoadImagePalette now
             return a pointer, which their Unload functions free
+          - Fix the key_down, key_up, key_released and key_pressed aliases in
+            Raylib::Keyboard
 
 0.02     2024-11-20  Added support for raylib 5.5
           - Updated validation function names from "Ready" to "Valid" to match

@@ -126,10 +126,10 @@ class Raylib::Keyboard {
     use constant \%key_map;
 
     BEGIN {
-        *key_down     = &Raylib::FFI::IsKeyDown;
-        *key_up       = &Raylib::FFI::IsKeyUp;
-        *key_released = &Raylib::FFI::IsKeyReleased;
-        *key_pressed  = &Raylib::FFI::GetKeyPressed;
+        *key_down     = \&Raylib::FFI::IsKeyDown;
+        *key_up       = \&Raylib::FFI::IsKeyUp;
+        *key_released = \&Raylib::FFI::IsKeyReleased;
+        *key_pressed  = \&Raylib::FFI::GetKeyPressed;
     }
 
     field $key_map :param = {};
