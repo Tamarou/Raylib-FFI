@@ -39,20 +39,15 @@ jobs:
                                   libwayland-dev \
                                   libxkbcommon-dev
 
-
-      # as of right now 6.2 doesn't pass tests so we install it by hand
-      - name: Install Module::Pluggable
-        uses: perl-actions/install-with-cpanm@v1.7
-        with:
-          install: Module::Pluggable
-          tests: false
-
-      - name: Install Path::Tiny (it fails on windows)
+      - name: Install deps whose own tests fail on windows
         uses: perl-actions/install-with-cpanm@v1.7
         if: runner.os == 'Windows'
         with:
           tests: false
-          install: Path::Tiny
+          install: |
+            Path::Tiny
+            PkgConfig
+            Alien::Build
 
       - name: Build and Test
         uses: perl-actions/install-with-cpanm@v1.7

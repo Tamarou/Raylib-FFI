@@ -1,6 +1,6 @@
 Revision history for Raylib-FFI
 
-0.03     2025-03-02  Dropped version of Perl to 5.36.3
+0.03     2026-12-26  Dropped version of Perl to 5.36.3
           - INCOMPATIBLE: "use Raylib::FFI;" no longer exports anything. Import
             functions by name, or use the ":all" tag to get all of them
           - Imported functions are now package scoped instead of lexical
