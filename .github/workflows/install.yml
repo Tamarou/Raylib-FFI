@@ -45,6 +45,7 @@ jobs:
         with:
           tests: false
           install: |
+            Module::Build::Tiny
             Path::Tiny
             PkgConfig
             Alien::Build

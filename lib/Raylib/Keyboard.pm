@@ -143,7 +143,7 @@ class Raylib::Keyboard {
     }
 
     ADJUST {
-        for my ( $key, $sub ) ( $key_map->%* ) {
+        for my $key ( keys $key_map->%* ) {
             my $const = looks_like_number( $key )
                 ? sub { $key }
                 : $self->can( $key ) // $self->can( "KEY_$key" );
@@ -151,7 +151,7 @@ class Raylib::Keyboard {
                 carp "Unrecognised key $key";
                 next;
             }
-            $key_const_map->{ $const->() } = $sub
+            $key_const_map->{ $const->() } = $key_map->{$key};
         }
     }
 }
