@@ -562,7 +562,6 @@ my %functions = (
     UnloadShader          => [ ['Shader']                           => 'void' ],
 
     # Screen-space-related functions
-    GetMouseRay         => [ [ 'Vector2D', 'Camera3D' ] => 'Ray' ], # DEPRECATED
     GetScreenToWorldRay => [ [ 'Vector2D', 'Camera3D' ] => 'Ray' ],
     GetScreenToWorldRayEx =>
       [ [ 'Vector2D', 'Camera3D', 'int', 'int' ] => 'Ray' ],
@@ -742,7 +741,6 @@ my %functions = (
     # Image loading functions
     LoadImage     => [ ['string']                         => 'Image' ],
     LoadImageRaw  => [ [ 'string', 'int', 'int', 'bool' ] => 'Image' ],
-    LoadImageSvg  => [ ['string']                         => 'Image' ],
     LoadImageAnim => [ [ 'string', 'int' ]                => 'Image' ],
 
     LoadImageFromMemory  => [ [ 'string', 'string', 'int' ] => 'Image' ],
@@ -1625,10 +1623,6 @@ Set shader uniform value for texture (sampler2d)
 
 Unload shader from GPU memory (VRAM).
 
-=head2 GetMouseRay( $position, $camera ) : Raylib::FFI::Ray # DEPRECATED
-
-Get a ray trace from screen space (i.e. mouse position)
-
 =head2 GetWorldToScreenEx( $position, $camera, $width, $height ) : Raylib::FFI::Vector2D
 
 Get size position for a 3d world space position
@@ -2169,11 +2163,6 @@ NOTE: This function does not require GPU access
 =head2 LoadImageRaw( $fileName, $width, $height, $format, $headerSize ) : Raylib::FFI::Image
 
 Load image from RAW file data
-NOTE: This function does not require GPU access
-
-=head2 LoadImageSvg( $string, $width, $height ) : Raylib::FFI::Image
-
-Load image from SVG file data or string with specified size
 NOTE: This function does not require GPU access
 
 =head2 LoadImageAnim( $fileName, $frames ) : Raylib::FFI::Image
