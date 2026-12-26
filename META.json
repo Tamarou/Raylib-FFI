@@ -28,7 +28,7 @@
       },
       "runtime" : {
          "requires" : {
-            "Alien::raylib5" : "0",
+            "Alien::raylib5" : "0.03",
             "Convert::Color" : "0",
             "FFI::C" : "0",
             "FFI::CheckLib" : "0",
