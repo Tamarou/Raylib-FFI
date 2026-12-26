@@ -5,7 +5,7 @@ NAME
 SYNOPSIS
 
         use lib qw(lib);
-        use Raylib::FFI; # defaults to exporting all the functions
+        use Raylib::FFI qw(:all);
         use constant Color => 'Raylib::FFI::Color';
 
         InitWindow( 800, 600, "Testing!" );
@@ -160,8 +160,14 @@ TYPES
 
 FUNCTIONS
 
-    All functions are exported lexically by default. To export only
-    specific functions simply liste them in the use statement.
+    Nothing is exported by default. Import the functions you need by name,
+    or use the :all tag to import all of them:
+
+        use Raylib::FFI qw(InitWindow CloseWindow);
+        use Raylib::FFI qw(:all);
+
+    Imported functions are installed in the calling package. They are not
+    lexically scoped.
 
  InitWindow( $width, $height, $title )
 

@@ -1117,7 +1117,7 @@ for my $func ( keys %functions ) {
     }
 }
 
-# export all the functions lexically
+# export functions only on request, by name or with :all
 our @EXPORT_OK = grep { __PACKAGE__->can($_) } keys %functions;
 our %EXPORT_TAGS = (all => \@EXPORT_OK);
 1;
@@ -1135,7 +1135,7 @@ Raylib::FFI - Perl FFI bindings for raylib
 =head1 SYNOPSIS
 
     use lib qw(lib);
-    use Raylib::FFI; # defaults to exporting all the functions
+    use Raylib::FFI qw(:all);
     use constant Color => 'Raylib::FFI::Color';
 
     InitWindow( 800, 600, "Testing!" );
@@ -1288,8 +1288,14 @@ VrStereoConfig, VR stereo rendering configuration for simulator
 
 =head1 FUNCTIONS
 
-All functions are exported lexically by default. To export only specific
-functions simply liste them in the use statement.
+Nothing is exported by default. Import the functions you need by name, or use
+the C<:all> tag to import all of them:
+
+    use Raylib::FFI qw(InitWindow CloseWindow);
+    use Raylib::FFI qw(:all);
+
+Imported functions are installed in the calling package. They are not lexically
+scoped.
 
 =head2 InitWindow( $width, $height, $title )
 
