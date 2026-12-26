@@ -21,11 +21,13 @@ sub canonical ($type) {
     return $same{$type} // $type;
 }
 
-my %prototype;
+my ( %prototype, %points );
 my $header = slurp('docs/raylib.h');
 while ( $header =~ /^RLAPI ([^(]*?)(\w+)\(([^)]*)\)/mg ) {
     my ( $return, $name, $args ) = ( $1, $2, $3 );
     $args =~ s{,\s*\.\.\.}{};    # Platypus binds only the fixed arguments
+    my @args = split m{,}, $args;
+    ( $points{$name} ) = grep { $args[$_] =~ m{\*points$} } 0 .. $#args;
     my @types = $args eq 'void' ? () : map { s/\w+\s*$//r } split /,/, $args;
     $prototype{$name} = [ [ map { canonical($_) } @types ], canonical($return) ];
 }
@@ -43,6 +45,10 @@ for my $name ( sort keys %functions ) {
     # A typed pointer would be copied, and raylib could not free the copy
     is $return, 'opaque', "$name returns the address"
       if $prototype{$name}[1] eq 'pointer';
+
+    # A typed pointer holds one struct, and warns when given a list of them
+    is $args->[ $points{$name} ], 'opaque', "$name takes the address of its points"
+      if defined $points{$name};
 }
 
 done_testing;

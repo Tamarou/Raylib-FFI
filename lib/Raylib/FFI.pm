@@ -670,7 +670,7 @@ my %functions = (
     DrawLine       => [ [qw(int int int int Color)]         => 'void' ],
     DrawLineV      => [ [qw(Vector2D Vector2D Color)]       => 'void' ],
     DrawLineEx     => [ [qw(Vector2D Vector2D float Color)] => 'void' ],
-    DrawLineStrip  => [ [qw(Vector2D* int Color)]           => 'void' ],
+    DrawLineStrip  => [ [qw(opaque int Color)]           => 'void' ],
     DrawLineBezier => [ [qw(Vector2D Vector2D float Color)] => 'void' ],
 
     DrawCircle       => [ [qw(int int float Color)] => 'void' ],
@@ -700,18 +700,18 @@ my %functions = (
 
     DrawTriangle      => [ [ 'Vector2D', 'Vector2D', 'Vector2D', 'Color' ] => 'void' ],
     DrawTriangleLines => [ [ 'Vector2D', 'Vector2D', 'Vector2D', 'Color' ] => 'void' ],
-    DrawTriangleFan   => [ [ 'Vector2D*', 'int', 'Color' ]      => 'void' ],
-    DrawTriangleStrip => [ [ 'Vector2D*', 'int', 'Color' ]      => 'void' ],
+    DrawTriangleFan   => [ [ 'opaque', 'int', 'Color' ]      => 'void' ],
+    DrawTriangleStrip => [ [ 'opaque', 'int', 'Color' ]      => 'void' ],
     DrawPoly          => [ [qw(Vector2D int float float Color)] => 'void' ],
     DrawPolyLines     => [ [qw(Vector2D int float float Color)] => 'void' ],
     DrawPolyLinesEx   => [ [qw(Vector2D int float float float Color)] => 'void' ],
 
     # Splines Drawing Functions
-    DrawSplineLinear            => [ [ 'Vector2D*', 'int', 'float', 'Color' ]      => 'void' ],
-    DrawSplineBasis             => [ [ 'Vector2D*', 'int', 'float', 'Color' ]      => 'void' ],
-    DrawSplineCatmullRom        => [ [ 'Vector2D*', 'int', 'float', 'Color' ]      => 'void' ],
-    DrawSplineBezierQuadratic   => [ [ 'Vector2D*', 'int', 'float', 'Color' ]      => 'void' ],
-    DrawSplineBezierCubic       => [ [ 'Vector2D*', 'int', 'float', 'Color' ]      => 'void' ],
+    DrawSplineLinear            => [ [ 'opaque', 'int', 'float', 'Color' ]      => 'void' ],
+    DrawSplineBasis             => [ [ 'opaque', 'int', 'float', 'Color' ]      => 'void' ],
+    DrawSplineCatmullRom        => [ [ 'opaque', 'int', 'float', 'Color' ]      => 'void' ],
+    DrawSplineBezierQuadratic   => [ [ 'opaque', 'int', 'float', 'Color' ]      => 'void' ],
+    DrawSplineBezierCubic       => [ [ 'opaque', 'int', 'float', 'Color' ]      => 'void' ],
     DrawSplineSegmentLinear     => [ [ 'Vector2D',  'Vector2D', 'float', 'Color' ] => 'void' ],
 
     DrawSplineSegmentBasis =>
@@ -934,7 +934,7 @@ my %functions = (
     DrawCircle3D => [ [qw(Vector3D float Vector3D float Color)] => 'void' ],
     DrawTriangle3D =>
       [ [ 'Vector3D', 'Vector3D', 'Vector3D', 'Color' ] => 'void' ],
-    DrawTriangleStrip3D => [ [ 'Vector3D*', 'int', 'Color' ] => 'void' ],
+    DrawTriangleStrip3D => [ [ 'opaque', 'int', 'Color' ] => 'void' ],
     DrawCube => [ [qw(Vector3D float float float Color)] => 'void' ],
     DrawCubeV => [ [qw(Vector3D Vector3D Color)] => 'void' ],
     DrawCubeWires => [ [qw(Vector3D float float float Color)] => 'void' ],
@@ -1166,6 +1166,15 @@ again:
 
 Arguments and return values documented as pointers (C<opaque>) are memory
 addresses. L<FFI::Platypus::Buffer> converts between them and Perl scalars.
+
+Functions that take a list of points, such as DrawLineStrip(), want the address
+of the packed points:
+
+    my $points = pack 'f*', 10, 10, 50, 80, 90, 10;    # x, y, x, y ...
+    my ($address) = scalar_to_buffer($points);
+    DrawLineStrip( $address, 3, $color );
+
+Keep C<$points> in scope until the call returns.
 
 =head2 Raylib::FFI::Vector2D
 

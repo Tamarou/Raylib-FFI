@@ -44,6 +44,15 @@ TYPES
     Arguments and return values documented as pointers (opaque) are memory
     addresses. FFI::Platypus::Buffer converts between them and Perl scalars.
 
+    Functions that take a list of points, such as DrawLineStrip(), want the address
+    of the packed points:
+
+        my $points = pack 'f*', 10, 10, 50, 80, 90, 10;    # x, y, x, y ...
+        my ($address) = scalar_to_buffer($points);
+        DrawLineStrip( $address, 3, $color );
+
+    Keep $points in scope until the call returns.
+
  Raylib::FFI::Vector2D
 
     X and Y coordinates
@@ -939,11 +948,11 @@ FUNCTIONS
 
     Draw triangle outline (vertex in counter-clockwise order!)
 
- DrawTriangleFan( $points, $pointCount )
+ DrawTriangleFan( $points, $pointCount, $color )
 
     Draw a triangle fan defined by points (first vertex is the center)
 
- DrawTriangleStrip( $points, $pointCount )
+ DrawTriangleStrip( $points, $pointCount, $color )
 
     Draw a triangle strip defined by points
 
@@ -959,24 +968,24 @@ FUNCTIONS
 
     Draw a polygon outline of n sides with extended parameters
 
- DrawSplineLinear( $points, $pointCount, $color )
+ DrawSplineLinear( $points, $pointCount, $thick, $color )
 
     Draw spline: Linear, minimum 2 points
 
- DrawSplineBasis( $points, $pointCount, $color )
+ DrawSplineBasis( $points, $pointCount, $thick, $color )
 
     Draw spline: B-Spline, minimum 4 points
 
- DrawSplineCatmullRom( $points, $pointCount, $color )
+ DrawSplineCatmullRom( $points, $pointCount, $thick, $color )
 
     Draw spline: Catmull-Rom, minimum 4 points
 
- DrawSplineBezierQuadratic( $points, $pointCount, $color )
+ DrawSplineBezierQuadratic( $points, $pointCount, $thick, $color )
 
     Draw spline: Quadratic Bezier, minimum 3 points (1 control point): [p1,
     c2, p3, c4...]
 
- DrawSplineBezierCubic( $points, $pointCount, $color )
+ DrawSplineBezierCubic( $points, $pointCount, $thick, $color )
 
     Draw spline: Cubic Bezier, minimum 4 points (2 control points): [p1,
     c2, c3, p4, c5, c6...]
