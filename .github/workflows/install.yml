@@ -23,6 +23,9 @@ jobs:
       - uses: shogo82148/actions-setup-perl@v1
         with:
           perl-version: ${{ matrix.perl-version }}
+          # the default windows build of 5.40 cannot load the XS modules it compiles
+          # https://github.com/shogo82148/actions-setup-perl/issues/2310
+          distribution: ${{ runner.os == 'Windows' && matrix.perl-version == '5.40' && 'strawberry' || 'default' }}
       - name: Install System Dependencies (Linux)
         if: runner.os == 'Linux'
         run: |
@@ -47,7 +50,6 @@ jobs:
           install: |
             FFI::Platypus
             namespace::clean
-            Module::Build::Tiny
             Path::Tiny
             PkgConfig
             Alien::Build
