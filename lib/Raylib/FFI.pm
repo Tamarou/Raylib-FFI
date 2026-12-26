@@ -486,7 +486,7 @@ my %functions = (
     MinimizeWindow           => [ []                   => 'void' ],
     RestoreWindow            => [ []                   => 'void' ],
     SetWindowIcon            => [ ['Image']            => 'void' ],
-    SetWindowIcons           => [ ['Image']            => 'void' ],
+    SetWindowIcons => [ [qw(Image* int)] => 'void' ],
     SetWindowTitle           => [ ['string']           => 'void' ],
     SetWindowPosition        => [ [qw(int int)]        => 'void' ],
     SetWindowMonitor         => [ ['int']              => 'void' ],
@@ -556,7 +556,7 @@ my %functions = (
     GetShaderLocation       => [ [ 'Shader', 'string' ] => 'int' ],
     GetShaderLocationAttrib => [ [ 'Shader', 'string' ] => 'int' ],
     SetShaderValue        => [ [ 'Shader', 'int', 'opaque', 'int' ] => 'void' ],
-    SetShaderValueV       => [ [ 'Shader', 'int', 'opaque', 'int' ] => 'void' ],
+    SetShaderValueV => [ [qw(Shader int opaque int int)] => 'void' ],
     SetShaderValueMatrix  => [ [ 'Shader', 'int', 'Matrix' ]        => 'void' ],
     SetShaderValueTexture => [ [ 'Shader', 'int', 'Texture2D' ]     => 'void' ],
     UnloadShader          => [ ['Shader']                           => 'void' ],
@@ -570,7 +570,6 @@ my %functions = (
       [ [ 'Vector3D', 'Camera3D', 'int', 'int' ] => 'Vector2D' ],
     GetWorldToScreen2D => [ [ 'Vector2D', 'Camera2D' ]          => 'Vector2D' ],
     GetScreenToWorld2D => [ [ 'Vector2D', 'Camera2D' ]          => 'Vector2D' ],
-    GetWorldToScreenEx => [ [ 'Vector3D', 'Camera3D', 'float' ] => 'Vector2D' ],
     GetCameraMatrix    => [ ['Camera3D']                        => 'Matrix' ],
     GetCameraMatrix2D  => [ ['Camera2D']                        => 'Matrix' ],
 
@@ -591,7 +590,7 @@ my %functions = (
     TakeScreenshot   => [ [qw(string)] => 'void' ],
     SetConfigFlags   => [ [qw(int)]    => 'void' ],
     OpenURL          => [ [qw(string)] => 'void' ],
-    TraceLog         => [ ['int']      => 'void' ],
+    TraceLog => [ [qw(int string)] => 'void' ],
     SetTraceLogLevel => [ ['int']      => 'void' ],
 
     # Input-related functions: keyboard
@@ -650,7 +649,7 @@ my %functions = (
     GetGesturePinchAngle   => [ []        => 'float' ],
 
     # Camera System Functions
-    UpdateCamera    => [ ['Camera*'] => 'void' ],
+    UpdateCamera => [ [qw(Camera* int)] => 'void' ],
     UpdateCameraPro =>
       [ [ 'Camera*', 'Vector3D', 'Vector3D', 'float' ] => 'void' ],
 
@@ -713,11 +712,15 @@ my %functions = (
     DrawSplineSegmentBezierCubic => [ [qw(Vector2D Vector2D Vector2D Vector2D float Color)] ],
 
     # pline segment point evaluation functions, for a given t [0.0f .. 1.0f]
-    GetSplinePointLinear      => [ [ 'Vector2D', 'float' ] => 'Vector2D' ],
-    GetSplinePointBasis       => [ [ 'Vector2D', 'float' ] => 'Vector2D' ],
-    GetSplinePointCatmullRom  => [ [ 'Vector2D', 'float' ] => 'Vector2D' ],
-    GetSplinePointBezierQuad  => [ [ 'Vector2D', 'float' ] => 'Vector2D' ],
-    GetSplinePointBezierCubic => [ [ 'Vector2D', 'float' ] => 'Vector2D' ],
+    GetSplinePointLinear => [ [qw(Vector2D Vector2D float)] => 'Vector2D' ],
+    GetSplinePointBasis =>
+      [ [qw(Vector2D Vector2D Vector2D Vector2D float)] => 'Vector2D' ],
+    GetSplinePointCatmullRom =>
+      [ [qw(Vector2D Vector2D Vector2D Vector2D float)] => 'Vector2D' ],
+    GetSplinePointBezierQuad =>
+      [ [qw(Vector2D Vector2D Vector2D float)] => 'Vector2D' ],
+    GetSplinePointBezierCubic =>
+      [ [qw(Vector2D Vector2D Vector2D Vector2D float)] => 'Vector2D' ],
 
     # Basic shapes collision detection functions
     CheckCollisionRecs    => [ [ 'Rectangle', 'Rectangle' ] => 'bool' ],
@@ -731,8 +734,8 @@ my %functions = (
     CheckCollisionPointTriangle =>
       [ [ 'Vector2D', 'Vector2D', 'Vector2D', 'Vector2D' ] => 'bool' ],
     CheckCollisionPointPoly => [ [ 'Vector2D', 'int', 'Vector2D' ] => 'bool' ],
-    CheckCollisionLines     =>
-      [ [ 'Vector2D', 'Vector2D', 'Vector2D', 'Vector2D' ] => 'bool' ],
+    CheckCollisionLines =>
+      [ [qw(Vector2D Vector2D Vector2D Vector2D Vector2D*)] => 'bool' ],
     CheckCollisionPointLine =>
       [ [ 'Vector2D', 'Vector2D', 'Vector2D', 'Vector2D' ] => 'bool' ],
 
@@ -740,7 +743,7 @@ my %functions = (
 
     # Image loading functions
     LoadImage     => [ ['string']                         => 'Image' ],
-    LoadImageRaw  => [ [ 'string', 'int', 'int', 'bool' ] => 'Image' ],
+    LoadImageRaw => [ [qw(string int int int int)] => 'Image' ],
     LoadImageAnim => [ [ 'string', 'int' ]                => 'Image' ],
 
     LoadImageFromMemory  => [ [ 'string', 'string', 'int' ] => 'Image' ],
@@ -752,20 +755,20 @@ my %functions = (
 
     # Image generation functions
     GenImageColor          => [ [ 'int', 'int', 'Color' ] => 'Image' ],
-    GenImageGradientLinear => [ [ 'int', 'int', 'Color', 'Color' ] => 'Image' ],
-    GenImageGradientRadial => [ [ 'int', 'int', 'Color', 'Color' ] => 'Image' ],
-    GenImageGradientSquare => [ [ 'int', 'int', 'Color', 'Color' ] => 'Image' ],
+    GenImageGradientLinear => [ [qw(int int int Color Color)] => 'Image' ],
+    GenImageGradientRadial => [ [qw(int int float Color Color)] => 'Image' ],
+    GenImageGradientSquare => [ [qw(int int float Color Color)] => 'Image' ],
     GenImageChecked        =>
       [ [ 'int', 'int', 'int', 'int', 'Color', 'Color' ] => 'Image' ],
     GenImageWhiteNoise  => [ [ 'int', 'int', 'float' ]        => 'Image' ],
-    GenImagePerlinNoise => [ [ 'int', 'int', 'int', 'float' ] => 'Image' ],
-    GenImageCellular    => [ [ 'int', 'int' ]                 => 'Image' ],
-    GenImageText        => [ [ 'int', 'string' ]              => 'Image' ],
+    GenImagePerlinNoise => [ [qw(int int int int float)] => 'Image' ],
+    GenImageCellular => [ [qw(int int int)] => 'Image' ],
+    GenImageText => [ [qw(int int string)] => 'Image' ],
 
     # Image manipulation functions
     ImageCopy      => [ ['Image']                             => 'Image' ],
-    ImageFromImage => [ [ 'Image', 'Rectangle', 'Rectangle' ] => 'Image' ],
-    ImageText      => [ [ 'string', 'int' ]                   => 'Image' ],
+    ImageFromImage => [ [qw(Image Rectangle)] => 'Image' ],
+    ImageText => [ [qw(string int Color)] => 'Image' ],
     ImageTextEx    =>
       [ [ 'Image', 'string', 'float', 'float', 'Color' ] => 'Image' ],
     ImageFormat           => [ [ 'Image', 'int' ]            => 'void' ],
@@ -782,7 +785,7 @@ my %functions = (
     ImageResizeCanvas =>
       [ [ 'Image', 'int', 'int', 'int', 'int', 'Color' ] => 'void' ],
     ImageMipmaps         => [ ['Image']                     => 'void' ],
-    ImageDither          => [ [ 'Image', 'int' ]            => 'void' ],
+    ImageDither => [ [qw(Image* int int int int)] => 'void' ],
     ImageFlipVertical    => [ ['Image']                     => 'void' ],
     ImageFlipHorizontal  => [ ['Image']                     => 'void' ],
     ImageRotate          => [ [ 'Image', 'int' ]            => 'void' ],
@@ -795,9 +798,9 @@ my %functions = (
     ImageColorBrightness => [ [ 'Image', 'int' ]            => 'void' ],
     ImageColorReplace    => [ [ 'Image', 'Color', 'Color' ] => 'void' ],
     LoadImageColors      => [ ['Image']                     => 'Color*' ],
-    LoadImagePalette     => [ [ 'Image', 'int' ]            => 'Color*' ],
+    LoadImagePalette => [ [qw(Image int int*)] => 'opaque' ],
     UnloadImageColors    => [ ['Color*']                    => 'void' ],
-    UnloadImagePalette   => [ ['Color*']                    => 'void' ],
+    UnloadImagePalette => [ [qw(opaque)] => 'void' ],
     GetImageAlphaBorder  => [ [ 'Image', 'Rectangle' ]      => 'Rectangle' ],
     GetImageColor        => [ [ 'Image', 'int', 'int' ]     => 'Color' ],
 
@@ -876,23 +879,22 @@ my %functions = (
     ColorAlphaBlend     => [ [ 'Color', 'Color', 'Color' ]      => 'Color' ],
     ColorLerp           => [ [ 'Color', 'Color', 'float' ]      => 'Color' ],
     GetColor            => [ ['int']                            => 'Color' ],
-    GetPixelColor       => [ [ 'Image', 'int', 'int' ]          => 'Color' ],
-    SetPixelColor       => [ [ 'Image', 'int', 'int', 'Color' ] => 'void' ],
-    GetPixelDataSize    => [ [ 'int', 'int' ]                   => 'int' ],
+    GetPixelColor => [ [qw(opaque int)] => 'Color' ],
+    SetPixelColor => [ [qw(opaque Color int)] => 'void' ],
+    GetPixelDataSize => [ [qw(int int int)] => 'int' ],
 
     # Font Loading and Text Drawing Functions
     GetFontDefault     => [ []                                      => 'Font' ],
     LoadFont           => [ ['string']                              => 'Font' ],
-    LoadFontEx         => [ [ 'string', 'int', 'string' ]           => 'Font' ],
-    LoadFontFromImage  => [ [ 'Image', 'float' ]                    => 'Font' ],
-    LoadFontFromMemory => [ [ 'string', 'string', 'int', 'string' ] => 'Font' ],
+    LoadFontEx => [ [qw(string int int[] int)] => 'Font' ],
+    LoadFontFromImage => [ [qw(Image Color int)] => 'Font' ],
+    LoadFontFromMemory => [ [qw(string string int int int[] int)] => 'Font' ],
     IsFontValid        => [ ['Font']                                => 'bool' ],
-    LoadFontData       =>
-      [ [ 'Font', 'string', 'int', 'int', 'float' ] => 'GlyphInfo' ],
+    LoadFontData => [ [qw(string int int int[] int int)] => 'opaque' ],
     GenImageFontAtlas => [
         [ 'GlyphInfo', 'Rectangle', 'int', 'int', 'int', 'int' ] => 'Image'
     ],
-    UnloadFontData => [ ['GlyphInfo'] => 'void' ],
+    UnloadFontData => [ [qw(opaque int)] => 'void' ],
     UnloadFont     => [ ['Font']      => 'void' ],
 
     # text drawing functions
@@ -901,12 +903,11 @@ my %functions = (
     DrawTextEx => [
         [ 'Font', 'string', 'Vector2D', 'float', 'float', 'Color' ] => 'void'
     ],
-    DrawTextPro => [
-        [ 'Font', 'string', 'Vector2D', 'float', 'float', 'Color' ] => 'void'
-    ],
-    DrawTextCodepoint  => [ [ 'Font', 'int', 'int', 'Color' ] => 'void' ],
+    DrawTextPro =>
+      [ [qw(Font string Vector2D Vector2D float float float Color)] => 'void' ],
+    DrawTextCodepoint => [ [qw(Font int Vector2D float Color)] => 'void' ],
     DrawTextCodepoints =>
-      [ [ 'Font', 'string', 'int', 'int', 'int', 'Color' ] => 'void' ],
+      [ [qw(Font int[] int Vector2D float float Color)] => 'void' ],
 
     # Text font info functions
     SetTextLineSpacing => [ ['float']             => 'void' ],
@@ -914,16 +915,16 @@ my %functions = (
     MeasureTextEx => [ [ 'Font', 'string', 'float', 'float' ] => 'Vector2D' ],
     GetGlyphIndex => [ [ 'Font', 'int' ]                      => 'int' ],
     GetGlyphInfo  => [ [ 'Font', 'int' ]                      => 'GlyphInfo' ],
-    GetGlyphAtlasRec => [ ['GlyphInfo'] => 'Rectangle' ],
+    GetGlyphAtlasRec => [ [qw(Font int)] => 'Rectangle' ],
 
     # Text codepoints management functions (utf8 strings)
-    LoadCodepoints       => [ ['string']                 => 'int' ],
-    UnloadCodepoints     => [ ['int']                    => 'void' ],
+    LoadCodepoints => [ [qw(string int*)] => 'opaque' ],
+    UnloadCodepoints => [ [qw(opaque)] => 'void' ],
     GetCodepointCount    => [ ['string']                 => 'int' ],
     GetCodepoint         => [ [ 'string', 'int' ]        => 'int' ],
     GetCodepointNext     => [ [ 'string', 'int' ]        => 'int' ],
     GetCodepointPrevious => [ [ 'string', 'int' ]        => 'int' ],
-    CodepointToUTF8      => [ [ 'int', 'string', 'int' ] => 'int' ],
+    CodepointToUTF8 => [ [qw(int int*)] => 'string' ],
 
     # text strigns management functions (not utf8 strings)
     TextToInteger => [ ['string'] => 'int' ],
@@ -931,25 +932,26 @@ my %functions = (
     # Basic geometric 3D shapes drawing functions
     DrawLine3D   => [ [ 'Vector3D', 'Vector3D', 'Color' ]          => 'void' ],
     DrawPoint3D  => [ [ 'Vector3D', 'Color' ]                      => 'void' ],
-    DrawCircle3D => [ [ 'Vector3D', 'float', 'Vector3D', 'Color' ] => 'void' ],
+    DrawCircle3D => [ [qw(Vector3D float Vector3D float Color)] => 'void' ],
     DrawTriangle3D =>
       [ [ 'Vector3D', 'Vector3D', 'Vector3D', 'Color' ] => 'void' ],
     DrawTriangleStrip3D => [ [ 'Vector3D*', 'int', 'Color' ] => 'void' ],
-    DrawCube        => [ [qw(float float float float float float)] => 'void' ],
-    DrawCubeV       => [ [ 'Vector3D', 'Vector3D' ]                => 'void' ],
-    DrawCubeWires   => [ [qw(float float float float float float)] => 'void' ],
-    DrawCubeWiresV  => [ [ 'Vector3D', 'Vector3D' ]                => 'void' ],
-    DrawSphere      => [ [qw(float float)]                         => 'void' ],
-    DrawSphereEx    => [ [qw(float float float float)]             => 'void' ],
-    DrawSphereWires => [ [qw(float float float)]                   => 'void' ],
+    DrawCube => [ [qw(Vector3D float float float Color)] => 'void' ],
+    DrawCubeV => [ [qw(Vector3D Vector3D Color)] => 'void' ],
+    DrawCubeWires => [ [qw(Vector3D float float float Color)] => 'void' ],
+    DrawCubeWiresV => [ [qw(Vector3D Vector3D Color)] => 'void' ],
+    DrawSphere => [ [qw(Vector3D float Color)] => 'void' ],
+    DrawSphereEx => [ [qw(Vector3D float int int Color)] => 'void' ],
+    DrawSphereWires => [ [qw(Vector3D float int int Color)] => 'void' ],
     DrawCylinder    => [ [qw(float float float float float float)] => 'void' ],
     DrawCylinderEx  => [ [qw(float float float float float float)] => 'void' ],
     DrawCylinderWires =>
       [ [qw(float float float float float float)] => 'void' ],
-    DrawCapsule      => [ [qw(float float float float)] => 'void' ],
-    DrawCapsuleWires => [ [qw(float float float float)] => 'void' ],
-    DrawPlane        => [ [qw(float float float float)] => 'void' ],
-    DrawRay          => [ ['Ray']                       => 'void' ],
+    DrawCapsule => [ [qw(Vector3D Vector3D float int int Color)] => 'void' ],
+    DrawCapsuleWires =>
+      [ [qw(Vector3D Vector3D float int int Color)] => 'void' ],
+    DrawPlane => [ [qw(Vector3D Vector2D Color)] => 'void' ],
+    DrawRay => [ [qw(Ray Color)] => 'void' ],
     DrawGrid         => [ [qw(int int)]                 => 'void' ],
 
     # model management functions
@@ -976,17 +978,13 @@ my %functions = (
         [ 'Camera', 'Texture2D', 'Rectangle', 'Vector3D', 'float', 'Color' ] =>
           'void'
     ],
-    DrawBillboardPro => [
-        [
-            'Camera',   'Texture2D', 'Rectangle', 'Vector3D',
-            'Vector2D', 'float',     'Color'
-        ] => 'void'
-    ],
+    DrawBillboardPro =>
+      [ [qw(Camera Texture2D Rectangle Vector3D Vector3D Vector2D Vector2D float Color)] => 'void' ],
 
     # mesh management functions
     UploadMesh         => [ [ 'Mesh', 'bool' ]   => 'void' ],
     UnloadMesh         => [ ['Mesh']             => 'void' ],
-    DrawMesh           => [ ['Mesh']             => 'void' ],
+    DrawMesh => [ [qw(Mesh Material Matrix)] => 'void' ],
     GetMeshBoundingBox => [ ['Mesh']             => 'BoundingBox' ],
     GenMeshTangents    => [ ['Mesh']             => 'void' ],
     ExportMesh         => [ [ 'Mesh', 'string' ] => 'bool' ],
@@ -995,8 +993,8 @@ my %functions = (
     GenMeshPoly       => [ [qw(int int)]               => 'Mesh' ],
     GenMeshPlane      => [ [qw(float float int int)]   => 'Mesh' ],
     GenMeshCube       => [ [qw(float float float)]     => 'Mesh' ],
-    GenMeshSphere     => [ [qw(float int)]             => 'Mesh' ],
-    GenMeshHemiSphere => [ [qw(float int)]             => 'Mesh' ],
+    GenMeshSphere => [ [qw(float int int)] => 'Mesh' ],
+    GenMeshHemiSphere => [ [qw(float int int)] => 'Mesh' ],
     GenMeshCylinder   => [ [qw(float float int)]       => 'Mesh' ],
     GenMeshCone       => [ [qw(float float int)]       => 'Mesh' ],
     GenMeshTorus      => [ [qw(float float int int)]   => 'Mesh' ],
@@ -1020,16 +1018,14 @@ my %functions = (
     IsModelAnimationValid => [ [ 'Model', 'ModelAnimation' ]        => 'bool' ],
 
     # collision detection functions
-    CheckCollisionSpheres => [
-        [ 'Vector3D', 'Vector3D', 'float', 'Vector3D', 'float' ] => 'bool'
-    ],
+    CheckCollisionSpheres => [ [qw(Vector3D float Vector3D float)] => 'bool' ],
     CheckCollisionBoxes     => [ [ 'BoundingBox', 'BoundingBox' ] => 'bool' ],
     CheckCollisionBoxSphere =>
       [ [ 'BoundingBox', 'Vector3D', 'float' ] => 'bool' ],
     GetRayCollisionSphere =>
       [ [ 'Ray', 'Vector3D', 'float' ] => 'RayCollision' ],
     GetRayCollisionBox      => [ [ 'Ray', 'BoundingBox' ] => 'RayCollision' ],
-    GetRayCollisionMesh     => [ [ 'Ray', 'Mesh' ]        => 'RayCollision' ],
+    GetRayCollisionMesh => [ [qw(Ray Mesh Matrix)] => 'RayCollision' ],
     GetRayCollisionTriangle =>
       [ [ 'Ray', 'Vector3D', 'Vector3D', 'Vector3D' ] => 'RayCollision' ],
     GetRayCollisionQuad => [
@@ -1053,7 +1049,7 @@ my %functions = (
     LoadSoundFromWave => [ ['Wave']             => 'Sound' ],
     LoadSoundAlias    => [ ['Sound']            => 'Sound' ],
     IsSoundValid      => [ ['Sound']            => 'bool' ],
-    UpdateSound       => [ [ 'Sound', 'float' ] => 'void' ],
+    UpdateSound => [ [qw(Sound opaque int)] => 'void' ],
     UnloadWave        => [ ['Wave']             => 'void' ],
     UnloadSound       => [ ['Sound']            => 'void' ],
     ExportWave        => [ [ 'Wave', 'string' ] => 'bool' ],
@@ -1373,7 +1369,7 @@ Restore window state: if resizable (only PLATFORM_DESKTOP).
 
 Set icon for window (single image, RBGA 32bit, only PLATFORM_DESKTOP).
 
-=head2 SetWindowIcons( $images )
+=head2 SetWindowIcons( $images, $count )
 
 Set icons for window (multiple images, RGBA 32bit, only PLATFORM_DESKTOP).
 
@@ -1613,7 +1609,7 @@ Get shader attribute location.
 
 Set shader uniform value
 
-=head2 SetShaderValueV( $shader, $locIndex, $value, $uniformType )
+=head2 SetShaderValueV( $shader, $locIndex, $value, $uniformType, $count )
 
 Set shader uniform value vector
 
@@ -1710,6 +1706,9 @@ Open URL with default system browser (if available)
 =head2 TraceLog( $logLevel, $text )
 
 Show trace log messages (LOG_DEBUG, LOG_INFO, LOG_WARNING, LOG_ERROR...)
+
+C<$text> is a printf format and extra arguments are not supported, so write a
+literal percent sign as C<%%>.
 
 =head2 SetTraceLogLevel( $logLevel )
 
@@ -1895,7 +1894,7 @@ Get gesture pinch delta
 
 Get gesture pinch angle
 
-=head2 UpdateCamera( $camera )
+=head2 UpdateCamera( $camera, $mode )
 
 Update camera position for selected mode
 
@@ -2095,27 +2094,27 @@ Draw spline segment: Quadratic Bezier, 2 points, 1 control point
 
 Draw spline segment: Cubic Bezier, 2 points, 2 control points
 
-=head2 GetSplinePointLinear( $points, $pointCount, $t ) : Raylib::FFI::Vector2D
+=head2 GetSplinePointLinear( $startPos, $endPos, $t ) : Raylib::FFI::Vector2D
 
 Get (evaluate) spline point: Linear
 Spline segment point evaluation functions, for a given t [0.0f .. 1.0f]
 
-=head2 GetSplinePointBasis( $points, $pointCount, $t ) : Raylib::FFI::Vector2D
+=head2 GetSplinePointBasis( $p1, $p2, $p3, $p4, $t ) : Raylib::FFI::Vector2D
 
 Get (evaluate) spline point: B-Spline
 Spline segment point evaluation functions, for a given t [0.0f .. 1.0f]
 
-=head2 GetSplinePointCatmullRom( $points, $pointCount, $t ) : Raylib::FFI::Vector2D
+=head2 GetSplinePointCatmullRom( $p1, $p2, $p3, $p4, $t ) : Raylib::FFI::Vector2D
 
 Get (evaluate) spline point: Catmull-Rom
 Spline segment point evaluation functions, for a given t [0.0f .. 1.0f]
 
-=head2 GetSplinePointBezierQuad( $points, $pointCount, $t ) : Raylib::FFI::Vector2D
+=head2 GetSplinePointBezierQuad( $p1, $c2, $p3, $t ) : Raylib::FFI::Vector2D
 
 Get (evaluate) spline point: Quadratic Bezier
 Spline segment point evaluation functions, for a given t [0.0f .. 1.0f]
 
-=head2 GetSplinePointBezierCubic( $points, $pointCount, $t ) : Raylib::FFI::Vector2D
+=head2 GetSplinePointBezierCubic( $p1, $c2, $c3, $p4, $t ) : Raylib::FFI::Vector2D
 
 Get (evaluate) spline point: Cubic Bezier
 Spline segment point evaluation functions, for a given t [0.0f .. 1.0f]
@@ -2207,7 +2206,7 @@ Export image data to file, returns true on success
 
 Generate image: plain color
 
-=head2 GenImageGradientLinear( $width, $height, $top, $bottom ) : Raylib::FFI::Image
+=head2 GenImageGradientLinear( $width, $height, $direction, $start, $end ) : Raylib::FFI::Image
 
 Generate image: linear gradient, direction in degrees [0..360], 0=Vertical gradient
 
@@ -2215,7 +2214,7 @@ Generate image: linear gradient, direction in degrees [0..360], 0=Vertical gradi
 
 Generate image: radial gradient
 
-=head2 GenImageGradientSquare( $width, $height, $left, $right, $top, $bottom ) : Raylib::FFI::Image
+=head2 GenImageGradientSquare( $width, $height, $density, $inner, $outer ) : Raylib::FFI::Image
 
 Generate image: square gradient
 
@@ -2243,7 +2242,7 @@ Generate image: grayscale image from text
 
 Create an image duplicate (useful for transformations)
 
-=head2 ImageFromImage( $image, $rec, $rec2 ) : Raylib::FFI::Image
+=head2 ImageFromImage( $image, $rec ) : Raylib::FFI::Image
 
 Create an image from another image region
 
@@ -2355,9 +2354,12 @@ Modify image color: replace color
 
 Load color data from image as a Color array (RGBA - 32bit)
 
-=head2 LoadImagePalette( $image, $maxPaletteSize ) : Raylib::FFI::Color*
+=head2 LoadImagePalette( $image, $maxPaletteSize, \$colorCount ) : opaque
 
 Load colors palette from image as a Color array (RGBA - 32bit)
+
+Returns a pointer. Read colors from it with GetPixelColor() and free it with
+UnloadImagePalette().
 
 =head2 UnloadImageColors( $colors )
 
@@ -2593,7 +2595,7 @@ Load font from file into GPU memory (VRAM)
 Load font from file with extended parameters, use undef for codepoints and 0 for
 codepointCount to load the default character set
 
-=head2 LoadFontFromImage( $image, $fontSize, $fontChars, $glyphCount ) : Raylib::FFI::Font
+=head2 LoadFontFromImage( $image, $key, $firstChar ) : Raylib::FFI::Font
 
 Load font from Image (XNA style)
 
@@ -2605,9 +2607,11 @@ Load font from memory buffer, fileType refers to extension: i.e. '.ttf'
 
 Check if a font is valid.
 
-=head2 LoadFontData( $fileData, $dataSize, $fontSize, $fontChars, $glyphCount, $type ) : Raylib::FFI::GlyphInfo
+=head2 LoadFontData( $fileData, $dataSize, $fontSize, \@codepoints, $codepointCount, $type ) : opaque
 
 Load font data for further use
+
+Returns a pointer. Free it with UnloadFontData().
 
 =head2 GenImageFontAtlas( $glyphs, $glyphCount, $fontSize, $padding, $packMethod ) : Raylib::FFI::Image
 
@@ -2672,11 +2676,14 @@ if not found
 Get glyph rectangle in font atlas for a codepoint (unicode character), fallback
 to '?' if not found
 
-=head2 LoadCodepoints( $text, $count ) : int
+=head2 LoadCodepoints( $text, \$count ) : opaque
 
 Load all codepoints from a UTF-8 text string, codepoints count returned by parameter
 
-=head2 UnloadCodepoints( $codepoints, $count )
+Returns a pointer. Read it with L<FFI::Platypus/cast> and free it with
+UnloadCodepoints().
+
+=head2 UnloadCodepoints( $codepoints )
 
 Unload codepoints data from memory
 
@@ -3024,7 +3031,7 @@ Create a new sound that shares the same sound data as another existing sound
 
 Check if a sound is ready
 
-=head2 UpdateSound( $sound, $data )
+=head2 UpdateSound( $sound, $data, $sampleCount )
 
 Update sound buffer with new data
 

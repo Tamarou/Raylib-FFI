@@ -246,7 +246,7 @@ FUNCTIONS
 
     Set icon for window (single image, RBGA 32bit, only PLATFORM_DESKTOP).
 
- SetWindowIcons( $images )
+ SetWindowIcons( $images, $count )
 
     Set icons for window (multiple images, RGBA 32bit, only
     PLATFORM_DESKTOP).
@@ -488,7 +488,7 @@ FUNCTIONS
 
     Set shader uniform value
 
- SetShaderValueV( $shader, $locIndex, $value, $uniformType )
+ SetShaderValueV( $shader, $locIndex, $value, $uniformType, $count )
 
     Set shader uniform value vector
 
@@ -592,6 +592,9 @@ FUNCTIONS
 
     Show trace log messages (LOG_DEBUG, LOG_INFO, LOG_WARNING,
     LOG_ERROR...)
+
+    $text is a printf format and extra arguments are not supported, so
+    write a literal percent sign as %%.
 
  SetTraceLogLevel( $logLevel )
 
@@ -780,7 +783,7 @@ FUNCTIONS
 
     Get gesture pinch angle
 
- UpdateCamera( $camera )
+ UpdateCamera( $camera, $mode )
 
     Update camera position for selected mode
 
@@ -987,30 +990,27 @@ FUNCTIONS
 
     Draw spline segment: Cubic Bezier, 2 points, 2 control points
 
- GetSplinePointLinear( $points, $pointCount, $t ) : Raylib::FFI::Vector2D
+ GetSplinePointLinear( $startPos, $endPos, $t ) : Raylib::FFI::Vector2D
 
     Get (evaluate) spline point: Linear Spline segment point evaluation
     functions, for a given t [0.0f .. 1.0f]
 
- GetSplinePointBasis( $points, $pointCount, $t ) : Raylib::FFI::Vector2D
+ GetSplinePointBasis( $p1, $p2, $p3, $p4, $t ) : Raylib::FFI::Vector2D
 
     Get (evaluate) spline point: B-Spline Spline segment point evaluation
     functions, for a given t [0.0f .. 1.0f]
 
- GetSplinePointCatmullRom( $points, $pointCount, $t ) :
- Raylib::FFI::Vector2D
+ GetSplinePointCatmullRom( $p1, $p2, $p3, $p4, $t ) : Raylib::FFI::Vector2D
 
     Get (evaluate) spline point: Catmull-Rom Spline segment point
     evaluation functions, for a given t [0.0f .. 1.0f]
 
- GetSplinePointBezierQuad( $points, $pointCount, $t ) :
- Raylib::FFI::Vector2D
+ GetSplinePointBezierQuad( $p1, $c2, $p3, $t ) : Raylib::FFI::Vector2D
 
     Get (evaluate) spline point: Quadratic Bezier Spline segment point
     evaluation functions, for a given t [0.0f .. 1.0f]
 
- GetSplinePointBezierCubic( $points, $pointCount, $t ) :
- Raylib::FFI::Vector2D
+ GetSplinePointBezierCubic( $p1, $c2, $c3, $p4, $t ) : Raylib::FFI::Vector2D
 
     Get (evaluate) spline point: Cubic Bezier Spline segment point
     evaluation functions, for a given t [0.0f .. 1.0f]
@@ -1111,8 +1111,7 @@ FUNCTIONS
 
     Generate image: plain color
 
- GenImageGradientLinear( $width, $height, $top, $bottom ) :
- Raylib::FFI::Image
+ GenImageGradientLinear( $width, $height, $direction, $start, $end ) : Raylib::FFI::Image
 
     Generate image: linear gradient, direction in degrees [0..360],
     0=Vertical gradient
@@ -1122,8 +1121,7 @@ FUNCTIONS
 
     Generate image: radial gradient
 
- GenImageGradientSquare( $width, $height, $left, $right, $top, $bottom ) :
- Raylib::FFI::Image
+ GenImageGradientSquare( $width, $height, $density, $inner, $outer ) : Raylib::FFI::Image
 
     Generate image: square gradient
 
@@ -1153,7 +1151,7 @@ FUNCTIONS
 
     Create an image duplicate (useful for transformations)
 
- ImageFromImage( $image, $rec, $rec2 ) : Raylib::FFI::Image
+ ImageFromImage( $image, $rec ) : Raylib::FFI::Image
 
     Create an image from another image region
 
@@ -1266,9 +1264,12 @@ FUNCTIONS
 
     Load color data from image as a Color array (RGBA - 32bit)
 
- LoadImagePalette( $image, $maxPaletteSize ) : Raylib::FFI::Color*
+ LoadImagePalette( $image, $maxPaletteSize, \$colorCount ) : opaque
 
     Load colors palette from image as a Color array (RGBA - 32bit)
+
+    Returns a pointer. Read colors from it with GetPixelColor() and free it
+    with UnloadImagePalette().
 
  UnloadImageColors( $colors )
 
@@ -1501,8 +1502,7 @@ FUNCTIONS
     Load font from file with extended parameters, use undef for codepoints
     and 0 for codepointCount to load the default character set
 
- LoadFontFromImage( $image, $fontSize, $fontChars, $glyphCount ) :
- Raylib::FFI::Font
+ LoadFontFromImage( $image, $key, $firstChar ) : Raylib::FFI::Font
 
     Load font from Image (XNA style)
 
@@ -1515,10 +1515,11 @@ FUNCTIONS
 
     Check if a font is valid.
 
- LoadFontData( $fileData, $dataSize, $fontSize, $fontChars, $glyphCount,
- $type ) : Raylib::FFI::GlyphInfo
+ LoadFontData( $fileData, $dataSize, $fontSize, \@codepoints, $codepointCount, $type ) : opaque
 
     Load font data for further use
+
+    Returns a pointer. Free it with UnloadFontData().
 
  GenImageFontAtlas( $glyphs, $glyphCount, $fontSize, $padding, $packMethod
  ) : Raylib::FFI::Image
@@ -1586,12 +1587,15 @@ FUNCTIONS
     Get glyph rectangle in font atlas for a codepoint (unicode character),
     fallback to '?' if not found
 
- LoadCodepoints( $text, $count ) : int
+ LoadCodepoints( $text, \$count ) : opaque
 
     Load all codepoints from a UTF-8 text string, codepoints count returned
     by parameter
 
- UnloadCodepoints( $codepoints, $count )
+    Returns a pointer. Read it with "cast" in FFI::Platypus and free it with
+    UnloadCodepoints().
+
+ UnloadCodepoints( $codepoints )
 
     Unload codepoints data from memory
 
@@ -1951,7 +1955,7 @@ FUNCTIONS
 
     Check if a sound is ready
 
- UpdateSound( $sound, $data )
+ UpdateSound( $sound, $data, $sampleCount )
 
     Update sound buffer with new data
 

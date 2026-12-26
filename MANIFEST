@@ -22,5 +22,7 @@ lib/Raylib/Text.pm
 lib/Raylib/Texture.pm
 share/assets/scarfy.png
 share/assets/tiles-64.png
+t/bindings.t
 t/modules.t
+t/signatures.t
 t/version.t

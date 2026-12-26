@@ -1,0 +1,115 @@
+#!/usr/bin/env perl
+# ABOUTME: Calls bindings that work without a window and checks what they return.
+# ABOUTME: Covers pointer, array and by-value struct arguments.
+use 5.36.3;
+use Test::More;
+use File::Temp ();
+use FFI::Platypus::Buffer qw(scalar_to_buffer);
+use Raylib::FFI           qw(:all);
+
+SetTraceLogLevel(7);    # LOG_NONE
+
+sub v2 ( $x, $y ) { Raylib::FFI::Vector2D->new( x => $x, y => $y ) }
+sub v3 ( $x, $y, $z ) {
+    Raylib::FFI::Vector3D->new( x => $x, y => $y, z => $z );
+}
+
+sub color ( $r, $g, $b, $a = 127 ) {
+    Raylib::FFI::Color->new( r => $r, g => $g, b => $b, a => $a );
+}
+sub rgb  ($color) { [ map { $color->$_ } qw(r g b) ] }
+sub size ($image) { [ $image->width, $image->height ] }
+sub xy   ($v)     { [ map { sprintf '%.3f', $_ } $v->x, $v->y ] }
+
+subtest 'splines' => sub {
+    my @p = ( v2( 0, 0 ), v2( 1, 2 ), v2( 3, 2 ), v2( 4, 0 ) );
+    is_deeply xy( GetSplinePointLinear( @p[ 0, 3 ], 0.5 ) ),
+      [ '2.000', '0.000' ], 'linear';
+    is_deeply xy( GetSplinePointBasis( @p, 0.5 ) ), [ '2.000', '1.917' ],
+      'basis';
+    is_deeply xy( GetSplinePointCatmullRom( @p, 0.5 ) ),
+      [ '2.000', '2.250' ], 'catmull-rom';
+    is_deeply xy( GetSplinePointBezierQuad( @p[ 0, 1, 3 ], 0.5 ) ),
+      [ '1.500', '1.000' ], 'quadratic bezier';
+    is_deeply xy( GetSplinePointBezierCubic( @p, 0.5 ) ),
+      [ '2.000', '1.500' ], 'cubic bezier';
+};
+
+subtest 'collisions' => sub {
+    my $hit = v2( 0, 0 );
+    ok CheckCollisionLines( v2( 0, 0 ), v2( 2, 2 ), v2( 0, 2 ), v2( 2, 0 ),
+        $hit ), 'lines cross';
+    is_deeply xy($hit), [ '1.000', '1.000' ], 'collision point is filled in';
+    ok CheckCollisionSpheres( v3( 0, 0, 0 ), 1, v3( 1.5, 0, 0 ), 1 ),
+      'spheres touch';
+    ok !CheckCollisionSpheres( v3( 0, 0, 0 ), 1, v3( 5, 0, 0 ), 1 ),
+      'spheres apart';
+};
+
+subtest 'image generation' => sub {
+    my ( $from, $to ) = ( color( 10, 20, 30 ), color( 100, 110, 120 ) );
+    my %image = (
+        linear => GenImageGradientLinear( 6, 4, 0, $from, $to ),
+        radial => GenImageGradientRadial( 6, 4, 0.5, $from, $to ),
+        square => GenImageGradientSquare( 6, 4, 0.5, $from, $to ),
+        perlin   => GenImagePerlinNoise( 6, 4, 1, 2, 1.5 ),
+        cellular => GenImageCellular( 6, 4, 2 ),
+        text     => GenImageText( 6, 4, 'abc' ),
+    );
+    is_deeply size( $image{$_} ), [ 6, 4 ], "$_ size" for sort keys %image;
+    is_deeply rgb( GetImageColor( $image{linear}, 0, 0 ) ), [ 10, 20, 30 ],
+      'linear gradient starts at the first color';
+    UnloadImage($_) for values %image;
+};
+
+subtest 'image regions and palettes' => sub {
+    my $image = GenImageColor( 8, 8, color( 1, 2, 3 ) );
+    my $part  = ImageFromImage( $image,
+        Raylib::FFI::Rectangle->new( x => 1, y => 1, width => 3, height => 2 )
+    );
+    is_deeply size($part), [ 3, 2 ], 'region size';
+
+    my $palette = LoadImagePalette( $image, 16, \my $count );
+    is $count, 1, 'palette count is filled in';
+    is_deeply rgb( GetPixelColor( $palette, 7 ) ), [ 1, 2, 3 ],
+      'palette color';
+    UnloadImagePalette($palette);
+
+    ImageDither( $image, 5, 6, 5, 0 );
+    is $image->format, 3, 'dither changes the image in place (R5G6B5)';
+    UnloadImage($_) for $image, $part;
+};
+
+subtest 'pixels' => sub {
+    is GetPixelDataSize( 4, 4, 7 ), 64, '4x4 RGBA is 64 bytes';
+    my $bytes = "\0" x 4;
+    my ($ptr) = scalar_to_buffer($bytes);
+    SetPixelColor( $ptr, color( 9, 8, 7, 6 ), 7 );
+    is_deeply [ unpack 'C4', $bytes ], [ 9, 8, 7, 6 ], 'pixel written';
+    is_deeply rgb( GetPixelColor( $ptr, 7 ) ), [ 9, 8, 7 ], 'pixel read';
+};
+
+subtest 'raw images' => sub {
+    my $file = File::Temp->new( SUFFIX => '.raw' );
+    binmode $file;
+    print $file 'HEAD', pack 'C*', 1 .. 16;
+    close $file;
+    my $image = LoadImageRaw( "$file", 2, 2, 7, 4 );
+    is_deeply size($image), [ 2, 2 ], 'size';
+    is_deeply rgb( GetImageColor( $image, 0, 0 ) ), [ 1, 2, 3 ],
+      'header skipped';
+    UnloadImage($image);
+};
+
+subtest 'codepoints' => sub {
+    my $points = LoadCodepoints( 'abc', \my $count );
+    is $count, 3, 'count is filled in';
+    is_deeply FFI::Platypus->new( api => 2 )
+      ->cast( 'opaque', 'int[3]', $points ), [ 97, 98, 99 ], 'codepoints';
+    UnloadCodepoints($points);
+
+    is CodepointToUTF8( 65, \my $bytes ), 'A', 'to UTF-8';
+    is $bytes, 1, 'byte count is filled in';
+};
+
+done_testing;
